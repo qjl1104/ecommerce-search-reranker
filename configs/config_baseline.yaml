@@ -1,0 +1,46 @@
+# configs/config_baseline.yaml
+# Baseline 训练配置:alpha=1.0 → 纯 hard label BCE,完全不使用 DeepSeek soft label。
+# 用于验证"蒸馏到底带来了几分增益",简历上的 +X.X NDCG 就靠这个对比。
+# 除了 alpha 和 output_dir,其他和主 config 保持一致。
+
+project:
+  name: "ecommerce-search-reranker-baseline"
+  version: "1.0.0"
+
+data:
+  train_path: "data/train.csv"
+  test_path: "data/test.csv"
+  output_dir: "output/baseline_model"
+  max_length: 256
+
+model:
+  name_or_path: "BAAI/bge-reranker-base"
+
+training:
+  batch_size: 64
+  learning_rate: 0.00002
+  num_epochs: 10
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  alpha: 1.0            # 纯 BCE,关掉蒸馏
+  temperature: 2.0      # 无关参数(α=1.0 时 KL 分支权重为 0)
+  use_amp: true
+  device: "auto"
+  log_steps: 10
+  save_total_limit: 5
+  val_ratio: 0.1
+  val_seed: 42
+  val_ndcg_k: 10
+
+serve:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1
+  model_path: "output/baseline_model/best"
+
+teacher:
+  model: "deepseek-v4-flash"
+  concurrency: 5
+  request_delay_seconds: 0.2
+  max_retries: 3
+  extra_body: null

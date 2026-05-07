@@ -1,0 +1,49 @@
+# configs/config.yaml
+project:
+  name: "ecommerce-search-reranker"
+  version: "1.0.0"
+
+data:
+  train_path: "data/train.csv"
+  test_path: "data/test.csv" # 实际使用时替换为独立测试集
+  output_dir: "output/distilled_model"
+  max_length: 256
+
+model:
+  name_or_path: "BAAI/bge-reranker-base"
+
+training:
+  batch_size: 64
+  learning_rate: 0.00002  # 2e-5
+  num_epochs: 10        # 【完整训练】将默认的 3 提升到 10 轮以上以充分吸收老师模型的知识
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  alpha: 0.3
+  temperature: 2.0
+  use_amp: true         # 开启混合精度加速5080
+  device: "auto"
+  log_steps: 10
+  save_total_limit: 5   # 保留最近的 5 个 checkpoint
+  val_ratio: 0.1        # 从 train.csv 按 query 分组切出 10% 作为验证集
+  val_seed: 42
+  val_ndcg_k: 10        # 用 val NDCG@K 选 best checkpoint
+
+serve:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  model_path: "output/minilm_distilled/best"   # 简历 story 模型:22.7M MiniLM,蒸馏后 N@1=0.9633
+
+teacher:
+  # DeepSeek 蒸馏标注配置。API key 仍走环境变量 DEEPSEEK_API_KEY。
+  # base_url 由环境变量 DEEPSEEK_BASE_URL 覆盖(可选,走代理时改)。
+  # model 可由环境变量 DEEPSEEK_MODEL 覆盖。
+  model: "deepseek-v4-flash"   # 2026-04 起 deepseek-chat/reasoner/v3.x 将弃用
+  concurrency: 5
+  request_delay_seconds: 0.2
+  max_retries: 3
+  # V4 默认开启思考模式,会显著放大 output token → 成本翻倍。
+  # 本 prompt 已在 JSON 中要求 reasoning 字段(显式 CoT),内置 thinking 冗余。
+  # 需要关闭时请查 https://api-docs.deepseek.com/zh-cn/guides/reasoning_model 的参数传递方式
+  # 并在下方添加 extra_body 字段。默认保留 null 表示不传 extra_body。
+  extra_body: null

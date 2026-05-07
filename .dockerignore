@@ -1,0 +1,32 @@
+# 构建镜像时排除的内容,避免把数据/模型/缓存塞进镜像
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+.venv/
+venv/
+env/
+
+# 大文件 / 训练产物:生产部署时用 volume 挂载
+data/
+output/
+logs/
+*.log
+train_output*.txt
+
+# 开发脚本不需要进镜像
+scripts/dev/
+scripts/test_real_case.py
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# VCS
+.git/
+.gitignore

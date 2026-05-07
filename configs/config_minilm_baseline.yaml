@@ -1,0 +1,44 @@
+# configs/config_minilm_baseline.yaml
+# MiniLM-L6-v2 baseline (alpha=1.0, 无蒸馏) — 用于对照
+
+project:
+  name: "ecommerce-search-reranker-minilm-baseline"
+  version: "1.0.0"
+
+data:
+  train_path: "data/train.csv"
+  test_path: "data/test.csv"
+  output_dir: "output/minilm_baseline"
+  max_length: 256
+
+model:
+  name_or_path: "cross-encoder/ms-marco-MiniLM-L6-v2"   # 22M 参数,是 BGE 的 1/12
+
+training:
+  batch_size: 128         # MiniLM 小,可以吃更大 batch
+  learning_rate: 0.00005  # 5e-5, 小模型需要稍大 lr
+  num_epochs: 10
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  alpha: 1.0              # 纯 BCE,对照组
+  temperature: 2.0
+  use_amp: true
+  device: "auto"
+  log_steps: 10
+  save_total_limit: 5
+  val_ratio: 0.1
+  val_seed: 42
+  val_ndcg_k: 10
+
+serve:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 1
+  model_path: "output/minilm_baseline/best"
+
+teacher:
+  model: "deepseek-v4-flash"
+  concurrency: 5
+  request_delay_seconds: 0.2
+  max_retries: 3
+  extra_body: null
